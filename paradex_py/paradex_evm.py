@@ -81,6 +81,7 @@ class ParadexEvm(_ClientBase):
         ...     "name": "trading-bot",
         ...     "public_key": "0x...",
         ...     "state": "active",
+        ...     **paradex.account.subkey_registration_fields("0x..."),
         ... })
         >>> # Trade a vault as its EVM operator (owner key, operator target)
         >>> operator = ParadexEvm(
@@ -280,11 +281,13 @@ class ParadexEvm(_ClientBase):
 
         l2_private_key_int = secrets.randbelow(2**251)
         key_pair = KeyPair.from_private_key(l2_private_key_int)
+        public_key = hex(key_pair.public_key)
         self.api_client.create_subkey(
             {
                 "name": name,
-                "public_key": hex(key_pair.public_key),
+                "public_key": public_key,
                 "state": "active",
+                **self.account.subkey_registration_fields(public_key),
             }
         )
         return ParadexSubkey(

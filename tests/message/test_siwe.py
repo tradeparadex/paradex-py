@@ -9,6 +9,7 @@ from paradex_py.message.siwe import (
     build_parent_link_message,
     build_parent_link_statement,
     build_siwe_message,
+    build_subkey_registration_statement,
     encode_siwe_message,
     siwe_domain,
 )
@@ -135,3 +136,14 @@ def test_siwe_domain_per_environment(env):
 
 def test_siwe_domain_defaults_to_prod():
     assert siwe_domain("unknown") == "app.paradex.trade"
+
+
+@pytest.mark.parametrize(
+    "public_key, expected",
+    [
+        ("0x5678", "Paradex Subkey Registration: 0x5678"),
+        ("0xABCdef", "Paradex Subkey Registration: 0xabcdef"),
+    ],
+)
+def test_subkey_registration_statement_lowercases_the_key_as_sent(public_key, expected):
+    assert build_subkey_registration_statement(public_key) == expected
