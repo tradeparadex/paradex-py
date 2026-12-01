@@ -130,6 +130,20 @@ class TestHttpClient:
         assert "Invalid JSON" not in caplog.text
 
     @patch("httpx.Client.request")
+    def test_request_201_empty_body(self, mock_request, caplog):
+        """A 201 with no body, as a subkey registration gets, is None with no warning."""
+        mock_response = Mock()
+        mock_response.status_code = 201
+        mock_response.content = b""
+        mock_response.json.side_effect = ValueError("Expecting value")
+        mock_request.return_value = mock_response
+
+        result = self.http_client.request(url="https://api.example.com/test", http_method=HttpMethod.POST)
+
+        assert result is None
+        assert "Invalid JSON" not in caplog.text
+
+    @patch("httpx.Client.request")
     def test_request_json_parse_error(self, mock_request, caplog):
         """Test handling of JSON parse errors (warning expected)."""
         mock_response = Mock()

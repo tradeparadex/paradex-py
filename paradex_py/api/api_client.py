@@ -970,7 +970,7 @@ class ParadexApiClient(BlockTradesMixin, HttpClient):
                      main key's approval above.
 
         Returns:
-            None (server responds with 204 No Content on success)
+            None (the server responds with 201 and no body on success)
         """
         self._post_authorized(path="account/keys/subkeys", payload=payload)
 

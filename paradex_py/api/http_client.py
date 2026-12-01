@@ -139,8 +139,8 @@ class HttpClient:
                 return raise_value_error(f"HTTP {res.status_code}: {res.text[:200]}")
             return raise_value_error(str(error))
 
-        # Handle 204 No Content - expected to have no body
-        if res.status_code == 204:
+        # No body: 204 No Content, or a 2xx such as the 201 a subkey registration gets
+        if res.status_code == 204 or not res.content:
             return None
 
         # Return successful response
