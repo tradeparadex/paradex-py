@@ -21,6 +21,7 @@ from paradex_py.message.siwe import (
     SIWE_EXPIRY_SECONDS,
     SIWE_ONBOARDING_STATEMENT,
     build_siwe_message,
+    build_subkey_registration_statement,
     encode_siwe_message,
     siwe_domain,
 )
@@ -223,17 +224,36 @@ class EvmAccount:
             issued_at=datetime.now(timezone.utc),
         )
 
-    def _build_siwe_auth(self) -> str:
-        """Build ERC-4361 SIWE auth message (with expirationTime)."""
+    def _build_siwe_expiring(self, statement: str) -> str:
+        """Build an ERC-4361 SIWE message issued now, expiring ``SIWE_EXPIRY_SECONDS`` later."""
         now = datetime.now(timezone.utc)
         return build_siwe_message(
             domain=self._siwe_domain(),
             address=self.evm_address,
-            statement=SIWE_AUTH_STATEMENT,
+            statement=statement,
             chain_id=self.config.l1_chain_id,
             issued_at=now,
             expiration_time=now + timedelta(seconds=SIWE_EXPIRY_SECONDS),
         )
+
+    def _build_siwe_auth(self) -> str:
+        """Build ERC-4361 SIWE auth message (with expirationTime)."""
+        return self._build_siwe_expiring(SIWE_AUTH_STATEMENT)
+
+    def subkey_registration_fields(self, public_key: str) -> dict[str, str]:
+        """Sign the owner's approval of a new subkey, for ``POST /account/keys/subkeys``.
+
+        An EIP-191 account registers a subkey with a SIWE message whose statement names the
+        subkey, signed with ``personal_sign``. The message is valid for ``SIWE_EXPIRY_SECONDS``.
+
+        Args:
+            public_key (str): the subkey's public key, exactly as sent in ``public_key``.
+
+        Returns:
+            dict: ``siwe_message`` and ``evm_signature``, to merge into the request payload.
+        """
+        message = self._build_siwe_expiring(build_subkey_registration_statement(public_key))
+        return {"siwe_message": message, "evm_signature": self._sign_eip191(message)}
 
     def _sign_eip191(self, message: str) -> str:
         """Sign a plaintext message with EIP-191 personal_sign."""

@@ -1,7 +1,7 @@
 """The /v2 SIWE messages EvmAccount signs, built by the shared builder in paradex_py.message.siwe."""
 
 import base64
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from eth_account import Account as EthAccount
 from eth_account.messages import encode_defunct
@@ -37,6 +37,11 @@ def _time(line: str, prefix: str) -> datetime:
     return datetime.strptime(line[len(prefix) :], "%Y-%m-%dT%H:%M:%SZ")
 
 
+def _assert_issued_now(issued: datetime) -> None:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    assert abs(now - issued) < timedelta(seconds=30)
+
+
 def test_onboarding_message_layout():
     lines = _signed_lines(_account().onboarding_headers())
 
@@ -62,5 +67,25 @@ def test_auth_message_expires_five_minutes_after_issue():
     assert lines[3] == "Paradex Auth"
     assert len(lines) == 11
     issued = _time(lines[9], "Issued At: ")
+    _assert_issued_now(issued)
+    expires = _time(lines[10], "Expiration Time: ")
+    assert expires - issued == timedelta(minutes=5)
+
+
+def test_subkey_registration_fields_sign_a_statement_naming_the_key():
+    fields = _account().subkey_registration_fields("0xABC123")
+
+    assert set(fields) == {"siwe_message", "evm_signature"}
+    message = fields["siwe_message"]
+    signer = EthAccount.recover_message(encode_defunct(text=message), signature=fields["evm_signature"])
+    assert signer == EVM_ADDR
+    lines = message.split("\n")
+    assert lines[0] == "app.testnet.paradex.trade wants you to sign in with your Ethereum account:"
+    assert lines[1] == EVM_ADDR
+    assert lines[3] == "Paradex Subkey Registration: 0xabc123"
+    assert lines[7] == "Chain ID: 11155111"
+    assert len(lines) == 11
+    issued = _time(lines[9], "Issued At: ")
+    _assert_issued_now(issued)
     expires = _time(lines[10], "Expiration Time: ")
     assert expires - issued == timedelta(minutes=5)

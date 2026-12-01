@@ -959,12 +959,18 @@ class ParadexApiClient(BlockTradesMixin, HttpClient):
         """Register a new subkey for this account.
         Private endpoint requires authorization.
 
+        The server requires the main key's approval of the new subkey: ``siwe_message`` and
+        ``evm_signature`` for an EIP-191 (EVM) account, which
+        ``EvmAccount.subkey_registration_fields`` builds, or ``signature``,
+        ``signature_timestamp`` and ``signature_expiry`` for a Starknet account.
+
         Args:
             payload: CreateSubkey fields — name, public_key, state ('active' or 'pending'),
-                     encrypted_key and eph_public_key (required when state='pending').
+                     encrypted_key and eph_public_key (required when state='pending'), and the
+                     main key's approval above.
 
         Returns:
-            None (server responds with 204 No Content on success)
+            None (the server responds with 201 and no body on success)
         """
         self._post_authorized(path="account/keys/subkeys", payload=payload)
 

@@ -19,6 +19,7 @@ SIWE_EXPIRY_SECONDS = 5 * 60
 
 SIWE_ONBOARDING_STATEMENT = "Paradex Onboarding"
 SIWE_AUTH_STATEMENT = "Paradex Auth"
+SIWE_SUBKEY_REGISTRATION_STATEMENT_PREFIX = "Paradex Subkey Registration: "
 
 
 def siwe_domain(env: str) -> str:
@@ -68,6 +69,19 @@ def build_siwe_message(
     if expiration_time is not None:
         lines.append(f"Expiration Time: {_siwe_time(expiration_time)}")
     return "\n".join(lines)
+
+
+def build_subkey_registration_statement(public_key: str) -> str:
+    """The statement an Ethereum owner signs to register a subkey on an EIP-191 account.
+
+    Args:
+        public_key (str): the subkey's public key, as sent in the request's ``public_key``.
+            The server lowercases that field to build the statement it expects.
+
+    Returns:
+        str: the statement the server expects, byte for byte
+    """
+    return SIWE_SUBKEY_REGISTRATION_STATEMENT_PREFIX + public_key.lower()
 
 
 def encode_siwe_message(message: str) -> str:

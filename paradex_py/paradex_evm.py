@@ -30,8 +30,9 @@ class ParadexEvm(_ClientBase):
     The Starknet address is derived deterministically from the EVM address.
     This client provides ``AuthLevel.AUTHENTICATED`` — it can call all
     authenticated REST endpoints but cannot sign orders directly (no Starknet
-    signing key). For trading, register a subkey with :meth:`api_client.create_subkey`
-    and use :class:`~paradex_py.ParadexSubkey`.
+    signing key). For trading, call :meth:`create_trading_subkey`, which registers a
+    subkey and returns a :class:`~paradex_py.ParadexSubkey`; to register one yourself, send
+    ``account.subkey_registration_fields(public_key)`` with :meth:`api_client.create_subkey`.
 
     Args:
         env (Environment): Environment
@@ -81,6 +82,7 @@ class ParadexEvm(_ClientBase):
         ...     "name": "trading-bot",
         ...     "public_key": "0x...",
         ...     "state": "active",
+        ...     **paradex.account.subkey_registration_fields("0x..."),
         ... })
         >>> # Trade a vault as its EVM operator (owner key, operator target)
         >>> operator = ParadexEvm(
@@ -280,11 +282,13 @@ class ParadexEvm(_ClientBase):
 
         l2_private_key_int = secrets.randbelow(2**251)
         key_pair = KeyPair.from_private_key(l2_private_key_int)
+        public_key = hex(key_pair.public_key)
         self.api_client.create_subkey(
             {
                 "name": name,
-                "public_key": hex(key_pair.public_key),
+                "public_key": public_key,
                 "state": "active",
+                **self.account.subkey_registration_fields(public_key),
             }
         )
         return ParadexSubkey(

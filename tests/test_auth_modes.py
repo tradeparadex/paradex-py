@@ -689,6 +689,10 @@ class TestParadexEvm:
         mock_api = MockApiClient.return_value
         mock_api.fetch_system_config.return_value = MOCK_SYSTEM_CONFIG
         MockEvmAccount.return_value.l2_address = 0xDEADBEEF
+        MockEvmAccount.return_value.subkey_registration_fields.return_value = {
+            "siwe_message": "siwe",
+            "evm_signature": "0xsig",
+        }
 
         p = ParadexEvm(env=TESTNET, evm_address=EVM_ADDR, evm_private_key=EVM_KEY, server_derive_address=False)
 
@@ -706,8 +710,15 @@ class TestParadexEvm:
 
         MockSecrets.randbelow.assert_called_once_with(2**251)
         MockKeyPair.from_private_key.assert_called_once_with(0x1234)
+        MockEvmAccount.return_value.subkey_registration_fields.assert_called_once_with(hex(0x5678))
         mock_api.create_subkey.assert_called_once_with(
-            {"name": "test-key", "public_key": hex(0x5678), "state": "active"}
+            {
+                "name": "test-key",
+                "public_key": hex(0x5678),
+                "state": "active",
+                "siwe_message": "siwe",
+                "evm_signature": "0xsig",
+            }
         )
         MockSubkeyClass.assert_called_once_with(
             env=TESTNET,
@@ -724,6 +735,10 @@ class TestParadexEvm:
         mock_api = MockApiClient.return_value
         mock_api.fetch_system_config.return_value = MOCK_SYSTEM_CONFIG
         MockEvmAccount.return_value.l2_address = 0xDEADBEEF
+        MockEvmAccount.return_value.subkey_registration_fields.return_value = {
+            "siwe_message": "siwe",
+            "evm_signature": "0xsig",
+        }
 
         p = ParadexEvm(env=TESTNET, evm_address=EVM_ADDR, evm_private_key=EVM_KEY, server_derive_address=False)
 
@@ -737,7 +752,13 @@ class TestParadexEvm:
             p.create_trading_subkey()
 
         mock_api.create_subkey.assert_called_once_with(
-            {"name": "trading", "public_key": hex(0x5678), "state": "active"}
+            {
+                "name": "trading",
+                "public_key": hex(0x5678),
+                "state": "active",
+                "siwe_message": "siwe",
+                "evm_signature": "0xsig",
+            }
         )
 
     @patch("paradex_py.paradex_evm.EvmAccount")
