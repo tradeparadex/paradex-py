@@ -224,17 +224,21 @@ class EvmAccount:
             issued_at=datetime.now(timezone.utc),
         )
 
-    def _build_siwe_auth(self) -> str:
-        """Build ERC-4361 SIWE auth message (with expirationTime)."""
+    def _build_siwe_expiring(self, statement: str) -> str:
+        """Build an ERC-4361 SIWE message issued now, expiring ``SIWE_EXPIRY_SECONDS`` later."""
         now = datetime.now(timezone.utc)
         return build_siwe_message(
             domain=self._siwe_domain(),
             address=self.evm_address,
-            statement=SIWE_AUTH_STATEMENT,
+            statement=statement,
             chain_id=self.config.l1_chain_id,
             issued_at=now,
             expiration_time=now + timedelta(seconds=SIWE_EXPIRY_SECONDS),
         )
+
+    def _build_siwe_auth(self) -> str:
+        """Build ERC-4361 SIWE auth message (with expirationTime)."""
+        return self._build_siwe_expiring(SIWE_AUTH_STATEMENT)
 
     def subkey_registration_fields(self, public_key: str) -> dict[str, str]:
         """Sign the owner's approval of a new subkey, for ``POST /account/keys/subkeys``.
@@ -248,15 +252,7 @@ class EvmAccount:
         Returns:
             dict: ``siwe_message`` and ``evm_signature``, to merge into the request payload.
         """
-        now = datetime.now(timezone.utc)
-        message = build_siwe_message(
-            domain=self._siwe_domain(),
-            address=self.evm_address,
-            statement=build_subkey_registration_statement(public_key),
-            chain_id=self.config.l1_chain_id,
-            issued_at=now,
-            expiration_time=now + timedelta(seconds=SIWE_EXPIRY_SECONDS),
-        )
+        message = self._build_siwe_expiring(build_subkey_registration_statement(public_key))
         return {"siwe_message": message, "evm_signature": self._sign_eip191(message)}
 
     def _sign_eip191(self, message: str) -> str:
