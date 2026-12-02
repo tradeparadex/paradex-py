@@ -101,7 +101,8 @@ def parse_market(symbol: str, market_spec: object | None = None) -> ParsedMarket
         is_call = parts[-1] == "C"
         if len(parts) == 5:
             p2_num = parts[2].replace(".", "").isdigit()
-            strike = float(parts[3] if not p2_num else parts[2])
+            # A decimal strike is written with an underscore ("87_5") and float() would read it as 875
+            strike = float((parts[3] if not p2_num else parts[2]).replace("_", "."))
             exp_str = parts[2] if not p2_num else parts[3]
             return {
                 "type": "dated_option",
@@ -110,5 +111,5 @@ def parse_market(symbol: str, market_spec: object | None = None) -> ParsedMarket
                 "expiry": market_expiry(market_spec) or parse_expiry(exp_str),
             }
         if len(parts) == 4:
-            return {"type": "perp_option", "is_call": is_call, "strike": float(parts[2])}
+            return {"type": "perp_option", "is_call": is_call, "strike": float(parts[2].replace("_", "."))}
     return None
