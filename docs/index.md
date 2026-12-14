@@ -250,6 +250,30 @@ client.fetch_builder_stats("0x<builder-account>")["results"]
 client.fetch_builder_leaderboard("30d")["results"][0]["rank"]  # 1
 ```
 
+## Markets v2
+
+`fetch_markets_v2()` lists markets with the fields the markets of an asset kind and base currency
+share sent once for them, in `configs`, so its response is much smaller than `fetch_markets()`'s.
+`expand_markets_v2()` turns it back into one dict per market. `fetch_markets_summary_v2()` serves the
+current summaries, with the figures every dated option of a base asset shares sent once, in
+`underlyings`; `fetch_markets_summary_underlyings()` lists those alone. All three are public, take
+comma-separated filters, and are answered gzip-encoded.
+
+```python
+from paradex_py.api.markets_v2 import expand_markets_v2
+
+client = ParadexApiClient(env="testnet")
+markets = expand_markets_v2(client.fetch_markets_v2({"asset_kind": "PERP"}))
+markets[0]["order_size_increment"]
+client.fetch_markets_summary_v2({"symbol": "BTC-USD-PERP,ETH-USD-PERP"})["results"][0]["mark_price"]
+```
+
+::: paradex_py.api.markets_v2.expand_markets_v2
+    handler: python
+    options:
+      show_source: false
+      show_root_heading: true
+
 ## API Documentation Links
 
 Full details for REST API & WebSocket JSON-RPC API can be found at the following links:

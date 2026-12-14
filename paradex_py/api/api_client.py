@@ -1274,6 +1274,8 @@ class ParadexApiClient(BlockTradesMixin, HttpClient):
     def fetch_markets(self, params: dict | None = None) -> dict:
         """Fetch all markets information.
 
+        :meth:`fetch_markets_v2` lists the same markets in a smaller response.
+
         Args:
             params:
                 `market`: Market Name\n
@@ -1286,6 +1288,9 @@ class ParadexApiClient(BlockTradesMixin, HttpClient):
     def fetch_markets_summary(self, params: dict | None = None) -> dict:
         """Fetch ticker information for specific market.
 
+        For current summaries, :meth:`fetch_markets_summary_v2` sends the same figures in a smaller
+        response.
+
         Args:
             params:
                 `end`: End Time (unix time millisecond)\n
@@ -1296,6 +1301,74 @@ class ParadexApiClient(BlockTradesMixin, HttpClient):
             results (list): List of Market Summaries
         """
         return self._get(path="markets/summary", params=params)
+
+    def fetch_markets_v2(self, params: dict | None = None) -> dict:
+        """Fetch markets information, the fields markets share sent once for them.
+
+        ``GET /v2/markets``. Public endpoint. Each row holds a market's own fields (symbol, asset kind,
+        currencies, option type, strike, expiry, open time, tags, trading mode). The fields the markets of
+        an asset kind and base currency share are sent once for them, in ``configs``, and a row's
+        ``overrides`` holds those where it differs from its config. Use
+        :func:`paradex_py.api.markets_v2.expand_markets_v2` for one dict of fields per market, as
+        :meth:`fetch_markets` returns them.
+
+        Args:
+            params:
+                `asset_kind`: Comma-separated asset kinds to list, out of PERP, PERP_OPTION, OPTION, SPOT and FUTURE\n
+                `base_asset`: Comma-separated base assets to list\n
+                `symbol`: Comma-separated symbols to list, at most 100\n
+
+        Returns:
+            configs (list): The shared fields of each asset kind and base currency listed
+            results (list): One row per market
+        """
+        return self._get_v2_markets(path="markets", params=params)
+
+    def fetch_markets_summary_v2(self, params: dict | None = None) -> dict:
+        """Fetch the current summaries of markets.
+
+        ``GET /v2/markets/summary``. Public endpoint. For dated options, the figures every option of a
+        base asset shares (``underlying_price``, ``future_funding_rate``, ``risk_free_rate``) are sent once
+        for the base, in ``underlyings``, rather than on each row; dated option rows have no
+        ``funding_rate``. No row has the deprecated top-level ``delta``: an option's delta is in its
+        ``greeks``. Summary history (``start`` and ``end``) stays on :meth:`fetch_markets_summary`.
+
+        Args:
+            params:
+                `symbol`: Comma-separated symbols to list, at most 100, the settlement currency included\n
+                `asset_kind`: Comma-separated asset kinds to list, out of PERP, PERP_OPTION, OPTION, SPOT and FUTURE. Required without `symbol`\n
+                `base_asset`: Comma-separated base assets to list, of every asset kind listed. Required with OPTION and without `symbol`\n
+
+        Returns:
+            underlyings (list): The shared figures of each base asset whose dated options are listed
+            results (list): One summary per market
+        """
+        return self._get_v2_markets(path="markets/summary", params=params)
+
+    def fetch_markets_summary_underlyings(self, params: dict | None = None) -> dict:
+        """Fetch the figures every dated option of a base asset shares, once per base.
+
+        ``GET /v2/markets/summary/underlyings``. Public endpoint. These are the ``underlyings`` of
+        :meth:`fetch_markets_summary_v2`, without the option rows.
+
+        Args:
+            params:
+                `base_asset`: Comma-separated base assets to list\n
+
+        Returns:
+            results (list): One entry per base asset, with ``underlying_price``, ``future_funding_rate``,
+            ``risk_free_rate``, the 24 hour volume of its dated calls and puts, and their open interest
+        """
+        return self._get_v2_markets(path="markets/summary/underlyings", params=params)
+
+    def _get_v2_markets(self, path: str, params: dict | None) -> dict:
+        # The /v2/markets endpoints answer gzip-encoded only (406 GZIP_REQUIRED otherwise), so these
+        # requests ask for gzip even on a client built with enable_compression=False.
+        headers = httpx.Headers(self.client.headers)
+        headers["Accept-Encoding"] = "gzip"
+        return self.request(
+            url=f"{self._v2_api_url}/{path}", http_method=HttpMethod.GET, params=params, headers=headers
+        )
 
     def fetch_klines(
         self, symbol: str, resolution: str, start_at: int, end_at: int, price_kind: str | None = None
