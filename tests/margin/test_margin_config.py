@@ -1,5 +1,7 @@
 """fetch_margin_config builds the backtester's margin config from the v2 markets listing."""
 
+import pytest
+
 from paradex_py.margin.config import fetch_margin_config
 
 IMF = {"long_itm": "0.2", "premium_multiplier": "1", "short_itm": "0.15", "short_otm": "0.1", "short_put_cap": "0.5"}
@@ -58,3 +60,24 @@ def test_each_markets_params_come_from_its_config_or_its_overrides():
     assert options["BTC-USD-26DEC26-95000-C"]["imf"]["long_itm"] == 0.3
     assert options["BTC-USD-26DEC26-95000-C"]["mmf"]["short_otm"] == 0.05
     assert config["fee_rate"] == 0.0005
+
+
+def test_a_client_without_the_v2_method_raises():
+    class V1Client:
+        def fetch_markets(self):
+            return {"results": []}
+
+    with pytest.raises(AttributeError, match="fetch_markets_v2"):
+        fetch_margin_config(V1Client(), "BTC")
+
+
+def test_a_failed_markets_fetch_is_logged_and_returns_the_empty_config():
+    class FailingClient(_Client):
+        def fetch_markets_v2(self):
+            raise ConnectionError("down")
+
+    logged = []
+    config = fetch_margin_config(FailingClient(), "BTC", log=logged.append)
+
+    assert config == {"mode": "XM", "perp_params": {}, "option_params": {}, "pm_config": None}
+    assert logged == ["  Markets fetch failed: down"]

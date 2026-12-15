@@ -290,8 +290,10 @@ def fetch_margin_config(
         "pm_config": None,
     }
 
+    # Looked up outside the try, so a client without the method raises instead of getting an empty config.
+    fetch_markets = client.fetch_markets_v2
     try:
-        markets_payload = client.fetch_markets_v2() or {}
+        markets_payload = fetch_markets() or {}
     except Exception as e:
         log(f"  Markets fetch failed: {e}")
         return config
