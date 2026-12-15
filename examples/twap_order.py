@@ -26,6 +26,7 @@ import sys
 from decimal import ROUND_DOWN, Decimal
 
 from paradex_py import Paradex
+from paradex_py.api.markets_v2 import expand_markets_v2
 from paradex_py.common.order import Order, OrderSide, OrderType
 from paradex_py.environment import PROD, TESTNET
 
@@ -140,8 +141,7 @@ def main() -> None:
     paradex = init_paradex(args.env, interactive_auth=args.interactive_auth)
 
     # Fetch market info
-    markets_resp = paradex.api_client.fetch_markets(params={"market": args.market})
-    results = markets_resp.get("results", [])
+    results = expand_markets_v2(paradex.api_client.fetch_markets_v2(params={"symbol": args.market}))
     if not results:
         print(f"Error: market '{args.market}' not found")
         sys.exit(1)

@@ -2,13 +2,15 @@
 engine.
 
 Raw HTTP lives on :class:`paradex_py.api.api_client.ParadexApiClient` —
-``fetch_markets`` and ``fetch_portfolio_margin_config``. This module is a
+``fetch_markets_v2`` and ``fetch_portfolio_margin_config``. This module is a
 thin convenience layer that picks the per-underlying PM block and (for the
 backtester) bundles XM perp/option params + PM config into one dict.
 """
 
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
+
+from paradex_py.api.markets_v2 import expand_markets_v2
 
 from ._utils import _req_dict, _req_f, _req_str
 from .types import Delta1MarginParams, OptionMarginParams, OptionMarginSideParams, PMConfig, PMScenario, RawDict
@@ -288,14 +290,15 @@ def fetch_margin_config(
         "pm_config": None,
     }
 
+    # Looked up outside the try, so a client without the method raises instead of getting an empty config.
+    fetch_markets = client.fetch_markets_v2
     try:
-        markets_payload = client.fetch_markets() or {}
+        markets_payload = fetch_markets() or {}
     except Exception as e:
         log(f"  Markets fetch failed: {e}")
         return config
 
-    all_mkts_raw = markets_payload.get("results") or [] if isinstance(markets_payload, Mapping) else []
-    all_mkts = all_mkts_raw if isinstance(all_mkts_raw, Sequence) else []
+    all_mkts = expand_markets_v2(markets_payload) if isinstance(markets_payload, Mapping) else []
 
     for raw_market in all_mkts:
         m = _asdict(raw_market)

@@ -6,6 +6,7 @@ from decimal import Decimal
 from utils import get_logger
 
 from paradex_py import Paradex
+from paradex_py.api.markets_v2 import expand_markets_v2
 from paradex_py.common.order import Order, OrderSide, OrderType
 from paradex_py.environment import TESTNET
 
@@ -24,13 +25,13 @@ system_time = public_paradex.api_client.fetch_system_time()
 logger.info(f"{system_time=}")
 insurance_fund = public_paradex.api_client.fetch_insurance_fund()
 logger.info(f"{insurance_fund=}")
-markets = public_paradex.api_client.fetch_markets()
+markets = expand_markets_v2(public_paradex.api_client.fetch_markets_v2())
 logger.info(f"{markets=}")
-for market in markets["results"][:5]:  # Limit to 5 markets for testing
+for market in markets[:5]:  # Limit to 5 markets for testing
     if not int(market.get("position_limit")):
         continue
     symbol = market["symbol"]
-    mkt_summary = public_paradex.api_client.fetch_markets_summary({"market": symbol})
+    mkt_summary = public_paradex.api_client.fetch_markets_summary_v2({"symbol": symbol})
     logger.info(f"{mkt_summary=}")
     ob = public_paradex.api_client.fetch_orderbook(market=symbol, params={"depth": 5})
     logger.info(f"{ob}=")
