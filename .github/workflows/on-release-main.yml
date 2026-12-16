@@ -44,6 +44,8 @@ jobs:
   deploy-docs:
     needs: publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # mkdocs gh-deploy pushes the gh-pages branch
     steps:
       - name: Check out
         uses: actions/checkout@v6
