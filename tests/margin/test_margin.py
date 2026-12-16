@@ -262,6 +262,18 @@ def test_parse_market_dated_put():
     assert r["is_call"] is False
 
 
+def test_parse_market_decimal_strike():
+    # Paradex writes a decimal strike with an underscore and float() reads "87_5" as 875
+    assert parse_market("CL-USD-2DEC26-87_5-C")["strike"] == 87.5
+    assert parse_market("CL-USD-87_5-P")["strike"] == 87.5
+
+
+def test_parse_market_prefers_spec_strike():
+    assert parse_market("CL-USD-2DEC26-87_5-C", {"strike_price": "87.25"})["strike"] == 87.25
+    assert parse_market("CL-USD-87_5-P", {"strike_price": "87.25"})["strike"] == 87.25
+    assert parse_market("CL-USD-87_5-P", {"strike_price": ""})["strike"] == 87.5
+
+
 def test_parse_expiry():
     assert parse_expiry("8MAY26") == datetime(2026, 5, 8, 8, tzinfo=timezone.utc)
     assert parse_expiry("31DEC25") == datetime(2025, 12, 31, 8, tzinfo=timezone.utc)

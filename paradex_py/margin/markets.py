@@ -71,6 +71,17 @@ def market_expiry(market_spec: object | None) -> datetime | None:
     return datetime.fromtimestamp(ts, tz=timezone.utc)
 
 
+def market_strike(market_spec: object | None) -> float | None:
+    """Return the exchange-published strike from market metadata, if present."""
+    raw = _get_field(market_spec, "strike_price")
+    if raw in (None, ""):
+        return None
+    try:
+        return float(cast(FloatLike, raw))
+    except (TypeError, ValueError):
+        return None
+
+
 def parse_expiry(s: str) -> datetime | None:
     """Parse ``8MAY26`` into the default option expiry time, or ``None``."""
     match = re.match(r"^(\d{1,2})([A-Z]{3})(\d{2})$", s or "")
@@ -86,7 +97,7 @@ def parse_market(symbol: str, market_spec: object | None = None) -> ParsedMarket
     """Parse a Paradex market symbol into its components.
 
     ``market_spec`` may be a dict or generated ``MarketResp``. When supplied,
-    ``expiry_at`` wins over the date encoded in the symbol.
+    ``expiry_at`` and ``strike_price`` win over the values encoded in the symbol.
 
     Returns:
         - {"type": "perp"} for perpetuals
@@ -101,7 +112,10 @@ def parse_market(symbol: str, market_spec: object | None = None) -> ParsedMarket
         is_call = parts[-1] == "C"
         if len(parts) == 5:
             p2_num = parts[2].replace(".", "").isdigit()
-            strike = float(parts[3] if not p2_num else parts[2])
+            # A decimal strike is written with an underscore ("87_5") and float() would read it as 875
+            strike = market_strike(market_spec)
+            if strike is None:
+                strike = float((parts[3] if not p2_num else parts[2]).replace("_", "."))
             exp_str = parts[2] if not p2_num else parts[3]
             return {
                 "type": "dated_option",
@@ -110,5 +124,8 @@ def parse_market(symbol: str, market_spec: object | None = None) -> ParsedMarket
                 "expiry": market_expiry(market_spec) or parse_expiry(exp_str),
             }
         if len(parts) == 4:
-            return {"type": "perp_option", "is_call": is_call, "strike": float(parts[2])}
+            strike = market_strike(market_spec)
+            if strike is None:
+                strike = float(parts[2].replace("_", "."))
+            return {"type": "perp_option", "is_call": is_call, "strike": strike}
     return None
