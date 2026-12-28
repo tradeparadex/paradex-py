@@ -763,6 +763,17 @@ def test_fee_rate_for_market_prefers_account_specific_tier():
     assert fee_rate_for_market(market, account_info=account_info) == 0.0002
 
 
+def test_fee_rate_for_market_uses_the_published_provision_rate():
+    market = {
+        "symbol": "BTC-USD-PERP",
+        "asset_kind": "PERP",
+        "fee_config": {"api_fee": {"taker_fee": {"fee": "0.0002"}}},
+        "fee_provision_rate": "0.00045",
+    }
+    assert fee_rate_for_market(market) == 0.00045
+    assert fee_rate_for_market(market, account_info={"fees": {"taker_rate": "0.0002"}}) == 0.00045
+
+
 def test_fee_rate_for_market_requires_explicit_source():
     import pytest
 

@@ -12,7 +12,7 @@ from typing import Any, cast
 
 from paradex_py.api.markets_v2 import expand_markets_v2
 
-from ._utils import _req_dict, _req_f, _req_str
+from ._utils import _opt_f, _req_dict, _req_f, _req_str
 from .types import Delta1MarginParams, OptionMarginParams, OptionMarginSideParams, PMConfig, PMScenario, RawDict
 
 _FEE_FIELD_BY_ASSET_KIND: dict[str, str] = {
@@ -224,12 +224,18 @@ def fee_rate_for_market(
     account_info: Mapping[str, object] | None = None,
     default: float | None = None,
 ) -> float:
-    """Return the best available taker fee rate for a market.
+    """Return the fee rate a market's margin is provisioned at.
 
-    Account-specific fee tiers win. If unavailable, fall back to the market's
-    published fee config. Callers may pass an explicit ``default`` for offline
-    replay; live calculations should not silently assume a fee rate.
+    The market's ``fee_provision_rate`` wins: the exchange provisions at it even
+    when every fee is lower. Options have none, so they use the account-specific
+    fee tier, then the market's published fee config. Callers may pass an explicit
+    ``default`` for offline replay; live calculations should not silently assume
+    a fee rate.
     """
+    provision_rate = _opt_f(market_spec, "fee_provision_rate")
+    if provision_rate is not None:
+        return provision_rate
+
     asset_kind = str(market_spec.get("asset_kind") or "")
     fees_raw = (account_info or {}).get("fees") or {}
     fees = cast(Mapping[str, object], fees_raw) if isinstance(fees_raw, Mapping) else {}
@@ -276,7 +282,7 @@ def fetch_margin_config(
                 "pm_config":     {scenarios, hedged_mf, unhedged_mf, mmr_factor,
                                   vega_power_st, vega_power_lt, dte_floor,
                                   min_vol_shock_up, funding_period_hours} | None,
-                "fee_rate":      float (highest taker fee across categories),
+                "fee_rate":      float (highest provisioning rate across markets),
             }
     """
     log = log or (lambda *_a, **_k: None)
