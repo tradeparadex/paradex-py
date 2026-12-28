@@ -66,6 +66,7 @@ class MarketSpec(TypedDict, total=False):
     option_type: str
     interest_rate: float | str
     fee_config: RawDict
+    fee_provision_rate: float | str | None
     expiry_at: int
 
 
