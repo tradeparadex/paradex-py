@@ -74,7 +74,7 @@ def market_expiry(market_spec: object | None) -> datetime | None:
 def market_strike(market_spec: object | None) -> float | None:
     """Return the exchange-published strike from market metadata, if present."""
     raw = _get_field(market_spec, "strike_price")
-    if raw in (None, ""):
+    if raw in (None, "", 0, "0"):
         return None
     try:
         return float(cast(FloatLike, raw))

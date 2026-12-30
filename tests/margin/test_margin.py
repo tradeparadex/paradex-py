@@ -271,7 +271,8 @@ def test_parse_market_decimal_strike():
 def test_parse_market_prefers_spec_strike():
     assert parse_market("CL-USD-2DEC26-87_5-C", {"strike_price": "87.25"})["strike"] == 87.25
     assert parse_market("CL-USD-87_5-P", {"strike_price": "87.25"})["strike"] == 87.25
-    assert parse_market("CL-USD-87_5-P", {"strike_price": ""})["strike"] == 87.5
+    for missing in ("", "0", 0, "n/a"):
+        assert parse_market("CL-USD-87_5-P", {"strike_price": missing})["strike"] == 87.5
 
 
 def test_parse_expiry():
